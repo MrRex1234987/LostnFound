@@ -31,7 +31,13 @@ export default function ReportCard({ r }) {
       </div>
       <div className="lf-mkt-body">
         <h3 className="lf-mkt-title">{r.title}</h3>
-        <div className="lf-mkt-meta">{r.category} · {r.location}</div>
+        <div className="lf-mkt-meta">
+          <svg className="lf-mkt-pin" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <span>{r.location}</span>
+        </div>
         <div className="lf-mkt-date">{fmtDate(r.date_event)}</div>
       </div>
     </Link>
