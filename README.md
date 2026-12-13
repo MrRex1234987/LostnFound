@@ -23,11 +23,13 @@ Requirements: see [`docs/SRS.pdf`](docs/SRS.pdf).
 cd backend
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # use requirements.txt on servers (no test tools)
 cp .env.example .env
 uvicorn app.main:app --reload
 ```
 API docs open at http://127.0.0.1:8000/docs
+
+Run the tests: `cd backend && pytest`
 
 ## Git workflow
 1. Never push directly to `main`.

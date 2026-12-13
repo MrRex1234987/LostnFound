@@ -20,9 +20,16 @@ Replace `YOURUSER` with the GitHub account that owns the repo (`f24bseen1e02013`
 3. Merge to `main`, or run **Actions > Deploy frontend to GitHub Pages > Run workflow**.
 4. The site appears at `https://YOURUSER.github.io/LostnFound/`. Share that link.
 
+## Security notes
+- `SECRET_KEY` is **required** whenever `DATABASE_URL` is not SQLite: the API refuses to start with the built-in key or one shorter than 32 characters. Render generates it for you; on Vercel set it yourself (e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+- `ADMIN_PASSWORD` creates the admin on first start only. After the first sign-in, change the password if you can and remove `ADMIN_PASSWORD` from the environment variables.
+- Sign-in allows 5 wrong passwords per account and address in 15 minutes, then answers `429`. The counter lives in server memory, so it resets on restart.
+- The login token is kept in the browser's `localStorage`, so never add untrusted scripts to the site.
+- If you already deployed an older version, the old `registration_number` column can stay (it is ignored), or remove it with `ALTER TABLE users DROP COLUMN registration_number;`.
+
 ## Free-tier limits (tell your teacher)
 - The API sleeps after ~15 minutes idle; the first request afterwards takes about a minute.
-- Uploaded photos are stored on the API's disk, which the free plan wipes on every redeploy or restart. Fine for a demo; for real use move photos to cloud storage.
+- Uploaded photos are stored in the database, so they survive redeploys and restarts (they count toward the database's size limit; each photo is at most 5 MB).
 - Free Render PostgreSQL databases expire after about 30 days; recreate it (or upgrade) to keep data.
 
 ## Alternative with no card: API on Vercel + database on Neon
@@ -33,4 +40,4 @@ Use this if Render asks for payment (Hugging Face Docker is paid too).
 4. Add environment variables: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (`https://YOURUSER.github.io`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `UPLOAD_DIR` = `/tmp/uploads`.
 5. Deploy. Open `https://YOUR-PROJECT.vercel.app/health`. Use that address as the `API_URL` variable for the frontend (step 2 above).
 
-Limits: Vercel's disk is temporary, so uploaded photos can disappear at any time (the rest of the data lives safely in Neon). Fine for a demo; for real use store photos in cloud storage.
+Photos are stored in the Neon database too, so they are not lost when Vercel restarts. `UPLOAD_DIR` is no longer needed for new photos.

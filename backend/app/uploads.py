@@ -28,15 +28,15 @@ def detect_image_type(data: bytes) -> str | None:
 
 
 def upload_root() -> Path:
-    root = Path(settings.upload_dir) / "reports"
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+    # Only used for photos uploaded before they moved into the database. Never created here:
+    # some hosts (e.g. Vercel) have a read-only disk.
+    return Path(settings.upload_dir) / "reports"
 
 
-def save_image(data: bytes, kind: str) -> str:
-    name = uuid.uuid4().hex + EXTENSIONS[kind]  # random name: no overwrites, no path tricks
-    (upload_root() / name).write_bytes(data)
-    return name
+def new_image_name(kind: str) -> str:
+    """A random name (the client's file name is never used): no overwrites, no path tricks.
+    The photo bytes are stored in the database; the name only records the type."""
+    return uuid.uuid4().hex + EXTENSIONS[kind]
 
 
 def image_path(name: str) -> Path:
@@ -44,6 +44,7 @@ def image_path(name: str) -> Path:
 
 
 def delete_file(name: str) -> None:
+    """Remove a legacy on-disk photo, if there is one. Harmless when the file does not exist."""
     try:
         image_path(name).unlink(missing_ok=True)
     except OSError:
