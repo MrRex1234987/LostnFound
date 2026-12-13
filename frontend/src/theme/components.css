@@ -427,7 +427,8 @@ a.lf-card-link:active .card { background: var(--lf-surface-active); }
 .lf-cat-tile:hover { background: var(--lf-surface-hover); border-color: var(--lf-border-strong); transform: translateY(-1px); }
 .lf-cat-tile:focus-visible { outline: 2px solid var(--lf-focus); outline-offset: 2px; }
 .lf-cat-tile.is-active { border-color: var(--lf-accent); background: var(--lf-accent-soft); color: var(--lf-accent-text); }
-.lf-cat-ic { font-size: 1.7rem; line-height: 1; }
+.lf-cat-ic { display: inline-flex; color: var(--lf-accent); line-height: 0; }
+.lf-cat-tile.is-active .lf-cat-ic { color: var(--lf-accent-text); }
 .lf-cat-lbl { font-size: .74rem; text-align: center; line-height: 1.2; color: var(--lf-text-secondary); }
 .lf-cat-tile.is-active .lf-cat-lbl { color: var(--lf-accent-text); }
 
