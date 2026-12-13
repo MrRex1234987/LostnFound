@@ -43,7 +43,7 @@ export function AdminClaims() {
     {loading && !data && <Loading />}
     {data && (data.items.length === 0 ? <Empty>No claims.</Empty> : <div className="d-grid gap-3">{data.items.map((c) => (
       <div className="card card-body" key={c.id}>
-        <div className="d-flex justify-content-between flex-wrap gap-2"><h2 className="h6 mb-0"><Link to={`/reports/${c.report_id}`}>{c.report_title}</Link> <span className="text-muted fw-normal">· claimed by {c.claimant_name}{c.claimant_registration_number && <span className="lf-mono"> ({c.claimant_registration_number})</span>}</span></h2><Badge value={c.status} /></div>
+        <div className="d-flex justify-content-between flex-wrap gap-2"><h2 className="h6 mb-0"><Link to={`/reports/${c.report_id}`}>{c.report_title}</Link> <span className="text-muted fw-normal">· claimed by {c.claimant_name}</span></h2><Badge value={c.status} /></div>
         <div className="small text-muted lf-mono">{fmtDateTime(c.created_at)}</div>
         <p className="mt-2 mb-1" style={{ whiteSpace: 'pre-wrap' }}>{c.explanation}</p>
         {c.identifying_details && <p className="mb-1 small"><strong>Details:</strong> {c.identifying_details}</p>}
@@ -78,10 +78,10 @@ export function AdminUsers() {
     catch (x) { setMsg({ kind: 'danger', text: x.message }); setTarget(null); } finally { setBusy(false); }
   }
   return (<>
-    <div className="row g-3 mb-3"><div className="col-md-5"><label className="form-label" htmlFor="uq">Search name, email, reg. no.</label><input id="uq" className="form-control" value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} /></div>
+    <div className="row g-3 mb-3"><div className="col-md-5"><label className="form-label" htmlFor="uq">Search name or email</label><input id="uq" className="form-control" value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} /></div>
       <div className="col-md-3"><label className="form-label" htmlFor="ua">Account</label><select id="ua" className="form-select" value={active} onChange={(e) => { setPage(1); setActive(e.target.value); }}><option value="">All</option><option value="true">Active</option><option value="false">Deactivated</option></select></div></div>
     {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}<ErrorBox error={error} onRetry={reload} />{loading && !data && <Loading />}
-    {data && (data.items.length === 0 ? <Empty>No users.</Empty> : <Table head={['Name', 'Email', 'Reg. no.', 'Role', 'Account', '']}>{data.items.map((u) => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td className="lf-mono">{u.registration_number}</td><td>{u.role}</td><td><Badge value={u.is_active ? 'approved' : 'rejected'} label={u.is_active ? 'Active' : 'Deactivated'} /></td><td className="text-end">{u.role !== 'admin' && <button className={`btn btn-sm ${u.is_active ? 'btn-outline-danger' : 'btn-outline-secondary'}`} onClick={() => setTarget(u)}>{u.is_active ? 'Deactivate' : 'Reactivate'}</button>}</td></tr>)}</Table>)}
+    {data && (data.items.length === 0 ? <Empty>No users.</Empty> : <Table head={['Name', 'Email', 'Role', 'Account', '']}>{data.items.map((u) => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td>{u.role}</td><td><Badge value={u.is_active ? 'approved' : 'rejected'} label={u.is_active ? 'Active' : 'Deactivated'} /></td><td className="text-end">{u.role !== 'admin' && <button className={`btn btn-sm ${u.is_active ? 'btn-outline-danger' : 'btn-outline-secondary'}`} onClick={() => setTarget(u)}>{u.is_active ? 'Deactivate' : 'Reactivate'}</button>}</td></tr>)}</Table>)}
     {data && <Pagination page={data.page} pages={data.pages} onPage={setPage} />}
     {target && <ConfirmModal title={`${target.is_active ? 'Deactivate' : 'Reactivate'} ${target.full_name}?`} danger={target.is_active} needNote noteLabel="Reason" confirmLabel={target.is_active ? 'Deactivate' : 'Reactivate'} busy={busy} onCancel={() => setTarget(null)} onConfirm={go}>{target.is_active ? 'They will be signed out and unable to sign in.' : 'They will be able to sign in again.'}</ConfirmModal>}
   </>);

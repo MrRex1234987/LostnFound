@@ -47,7 +47,6 @@ def claim_out(claim: Claim, admin: bool = False) -> ClaimOut | AdminClaimOut:
         **base,
         claimant_id=claim.claimant_id,
         claimant_name=claim.claimant.full_name,
-        claimant_registration_number=getattr(claim.claimant, "registration_number", None),
         report_status=claim.report.status,
         report_description=claim.report.description,
         report_location=claim.report.location,

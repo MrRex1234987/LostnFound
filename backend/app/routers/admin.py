@@ -60,7 +60,7 @@ def dashboard(admin: AdminUser, db: DbSession):
 def list_users(
     admin: AdminUser,
     db: DbSession,
-    q: Annotated[str | None, Query(max_length=100, description="Name, email or registration number")] = None,
+    q: Annotated[str | None, Query(max_length=100, description="Name or email")] = None,
     role: Role | None = None,
     is_active: bool | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -73,8 +73,7 @@ def list_users(
         stmt = stmt.where(User.is_active.is_(is_active))
     if q:
         pat = like_pattern(q.strip())
-        stmt = stmt.where(or_(User.full_name.ilike(pat, escape="\\"), User.email.ilike(pat, escape="\\"),
-                              User.registration_number.ilike(pat, escape="\\")))
+        stmt = stmt.where(or_(User.full_name.ilike(pat, escape="\\"), User.email.ilike(pat, escape="\\")))
     rows, total, pages = paginate(db, stmt.order_by(User.id), page, page_size)
     return UserPage(items=[UserOut.model_validate(u) for u in rows], total=total, page=page,
                     page_size=page_size, pages=pages)
