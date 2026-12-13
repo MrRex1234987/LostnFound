@@ -507,3 +507,16 @@ a.lf-card-link:active .card { background: var(--lf-surface-active); }
 @media (max-width: 460px) {
   .lf-footer-grid { grid-template-columns: 1fr; }
 }
+
+/* Brand logo */
+.lf-logo { display: inline-flex; align-items: center; gap: .5rem; }
+.lf-logo-mark { display: block; flex: none; }
+.lf-logo-word {
+  font-family: var(--lf-font-heading);
+  font-weight: var(--lf-heading-weight);
+  letter-spacing: var(--lf-heading-tracking);
+  font-size: 1.15rem; line-height: 1; color: var(--lf-text); white-space: nowrap;
+}
+.lf-logo-amp { color: var(--lf-accent-text); font-weight: 400; margin-inline: .02em; }
+.lf-navbar .navbar-brand { display: inline-flex; align-items: center; padding-block: .2rem; }
+.lf-footer-brand .lf-logo-word { font-size: 1.05rem; }
