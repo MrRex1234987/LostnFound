@@ -488,7 +488,9 @@ a.lf-card-link:active .card { background: var(--lf-surface-active); }
   font-size: 1rem; line-height: 1.25; margin: 0; color: var(--lf-text);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.lf-mkt-meta { font-size: .82rem; color: var(--lf-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-mkt-meta { display: flex; align-items: center; gap: .3rem; font-size: .82rem; color: var(--lf-text-secondary); min-width: 0; }
+.lf-mkt-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lf-mkt-pin { flex: none; color: var(--lf-text-muted); }
 .lf-mkt-date { font-size: .74rem; color: var(--lf-text-muted); margin-top: .1rem; }
 
 /* Footer columns */
@@ -521,3 +523,19 @@ a.lf-card-link:active .card { background: var(--lf-surface-active); }
 .lf-logo-amp { color: var(--lf-accent-text); font-weight: 400; margin-inline: .02em; }
 .lf-navbar .navbar-brand { display: inline-flex; align-items: center; padding-block: .2rem; }
 .lf-footer-brand .lf-logo-word { font-size: 1.05rem; }
+
+/* =============================================================================
+   CAMPUS theme accents — marigold reserved for the "found / recovery" moment,
+   everything else kept quiet and indigo.
+   ============================================================================= */
+[data-theme="campus"] .lf-hero { background: linear-gradient(135deg, #1C2541, #2A345A 72%); }
+[data-theme="campus"] .lf-hero-title { letter-spacing: -0.02em; }
+[data-theme="campus"] .lf-hero .btn-primary { background: #EBA235; border-color: #EBA235; color: #1C2541; font-weight: 600; }
+[data-theme="campus"] .lf-hero .btn-primary:hover { background: #D8902A; border-color: #D8902A; color: #1C2541; }
+[data-theme="campus"] .lf-hero .btn-primary:active { background: #C8831F !important; border-color: #C8831F !important; color: #1C2541 !important; }
+[data-theme="campus"] .lf-cat-tile.is-active { border-color: #EBA235; background: #FBEFD9; color: #8A5618; }
+[data-theme="campus"] .lf-cat-tile.is-active .lf-cat-ic { color: #B06A2C; }
+[data-theme="campus"] .lf-cat-tile.is-active .lf-cat-lbl { color: #8A5618; }
+[data-theme="campus"] .lf-logo-amp { color: #EBA235; font-weight: 600; }
+[data-theme="campus"] .lf-mkt-card:hover { border-color: #C9B38A; }
+[data-theme="campus"] .lf-section-title { letter-spacing: -0.01em; }

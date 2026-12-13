@@ -373,3 +373,65 @@
   --lf-switch-off: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%235E6E70'/%3e%3c/svg%3e");
   --lf-switch-on: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23FFFFFF'/%3e%3c/svg%3e");
 }
+
+/* ---- Campus: a calm university lost-and-found identity. Cool paper, deep-indigo ink for
+   trust, a marigold accent reserved for the "found" moment, sage for recovered items.
+   Bricolage Grotesque headings + Public Sans body. */
+[data-theme="campus"] {
+  color-scheme: light;
+  --lf-background: #F1F3F1;
+  --lf-surface: #FFFFFF;
+  --lf-surface-secondary: #F6F8F6;
+  --lf-surface-hover: #EEF1EE;
+  --lf-surface-active: #E3E8E3;
+  --lf-border: #E1E5E0;
+  --lf-border-strong: #C2C9C0;
+  --lf-text: #1C2541;
+  --lf-text-secondary: #46506B;
+  --lf-text-muted: #5A6478;
+  --lf-text-disabled: #99A0AC;
+  --lf-accent: #1C2541;
+  --lf-accent-hover: #2A345A;
+  --lf-accent-active: #141B33;
+  --lf-accent-soft: #E7EAF2;
+  --lf-accent-text: #2E3A66;
+  --lf-on-accent: #FFFFFF;
+  --lf-success: #4E7C5A;
+  --lf-warning: #B06A2C;
+  --lf-error: #B23B34;
+  --lf-info: #3E6B8C;
+  --lf-success-soft: #E7F0E9;
+  --lf-warning-soft: #F6ECE0;
+  --lf-error-soft: #FBEAE8;
+  --lf-info-soft: #E8EEF3;
+  --lf-selection: #E7EAF2;
+  --lf-focus: #EBA235;
+  --lf-input-background: #FFFFFF;
+  --lf-input-border: #9AA2A0;
+  --lf-progress-track: #E3E8E3;
+  --lf-progress-fill: #1C2541;
+  --lf-shadow: 0 1px 2px rgba(28,37,65,.07);
+  --lf-shadow-lg: 0 14px 34px rgba(28,37,65,.14);
+  --lf-radius: 10px;
+  --lf-radius-sm: 7px;
+  --lf-spacing: 1.05;
+  --lf-control-height: 42px;
+  --lf-font-size: 15px;
+  --lf-line-height: 1.55;
+  --lf-font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --lf-font-heading: "Bricolage Grotesque", "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --lf-heading-weight: 600;
+  --lf-heading-tracking: -0.01em;
+  --lf-label-transform: none;
+  --lf-label-size: 0.84rem;
+  --lf-label-tracking: 0;
+  --lf-nav-background: #FFFFFF;
+  --lf-nav-text: #46506B;
+  --lf-nav-border: #E1E5E0;
+  --lf-close-filter: none;
+  --lf-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2346506B' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --lf-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --lf-radio: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23FFFFFF'/%3e%3c/svg%3e");
+  --lf-switch-off: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%235A6478'/%3e%3c/svg%3e");
+  --lf-switch-on: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23FFFFFF'/%3e%3c/svg%3e");
+}

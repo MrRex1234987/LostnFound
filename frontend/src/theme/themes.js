@@ -8,6 +8,7 @@ export const THEMES = [
   { id: 'classic', name: 'Classic', description: 'Visible borders, square corners, dense desktop feel.' },
   { id: 'terminal', name: 'Terminal', description: 'Charcoal and amber, monospace for data and status.' },
   { id: 'marketplace', name: 'Marketplace', description: 'Bright classifieds look: white cards, deep-teal brand, turquoise highlight, bold prices.' },
+  { id: 'campus', name: 'Campus', description: 'Calm university identity: cool paper, deep-indigo ink, a marigold “found” accent, Bricolage Grotesque headings.' },
 ];
 
 export const DEFAULT_THEME = 'modern-dark';
