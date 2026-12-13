@@ -1,5 +1,4 @@
-STUDENT = {"full_name": "Test Student", "email": "Student@Example.com",
-           "registration_number": "f24-bseen-001", "password": "password123"}
+STUDENT = {"full_name": "Test Student", "email": "Student@Example.com", "password": "password123"}
 
 
 def register(client, **over):
@@ -63,24 +62,42 @@ def test_student_cannot_use_admin_route_but_admin_can(client, make_admin):
     assert r.status_code == 200 and r.json()["total"] == 2 and len(r.json()["items"]) == 2
 
 
-def test_registration_number_is_required_and_normalised(client):
-    body = {k: v for k, v in STUDENT.items() if k != "registration_number"}
-    assert client.post("/auth/register", json=body).status_code == 422
-    r = register(client)
-    assert r.status_code == 201 and r.json()["registration_number"] == "F24-BSEEN-001"
+def test_registration_number_is_not_part_of_the_account(client):
+    # An old client may still send the field; it is ignored and never returned.
+    r = register(client, registration_number="F24-BSEEN-001")
+    assert r.status_code == 201 and "registration_number" not in r.json()
+    # ...and it can no longer be used to sign in.
+    assert client.post("/auth/login", data={"username": "F24-BSEEN-001", "password": "password123"}).status_code == 401
 
 
-def test_registration_number_format_is_checked(client):
-    assert register(client, registration_number="ab").status_code == 422
-    assert register(client, registration_number="bad number!").status_code == 422
-
-
-def test_duplicate_registration_number_rejected(client):
+def test_login_is_rate_limited_after_repeated_failures(client):
     register(client)
-    assert register(client, email="other@example.com", registration_number="F24-BSEEN-001").status_code == 409
+    for _ in range(5):
+        assert login(client, password="wrong-password").status_code == 401
+    r = login(client, password="wrong-password")
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+    # Even the correct password is refused while blocked.
+    assert login(client).status_code == 429
+    # A different account is not affected.
+    assert login(client, email="someone.else@example.com").status_code == 401
 
 
-def test_login_with_registration_number(client):
+def test_successful_login_resets_failure_count(client):
     register(client)
-    r = client.post("/auth/login", data={"username": " f24-bseen-001 ", "password": "password123"})
-    assert r.status_code == 200 and "access_token" in r.json()
+    for _ in range(4):
+        login(client, password="wrong-password")
+    assert login(client).status_code == 200
+    for _ in range(4):
+        assert login(client, password="wrong-password").status_code == 401
+    assert login(client).status_code == 200
+
+
+def test_default_secret_key_is_refused_for_real_databases():
+    import pytest
+    from app.config import Settings
+    with pytest.raises(ValueError):
+        Settings(database_url="postgresql://u:p@host/db")
+    with pytest.raises(ValueError):
+        Settings(database_url="postgresql://u:p@host/db", secret_key="short")
+    assert Settings(database_url="postgresql://u:p@host/db", secret_key="x" * 40).secret_key == "x" * 40
+    assert Settings(database_url="sqlite:///./dev.db").database_url.startswith("sqlite")

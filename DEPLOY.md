@@ -20,6 +20,13 @@ Replace `YOURUSER` with the GitHub account that owns the repo (`f24bseen1e02013`
 3. Merge to `main`, or run **Actions > Deploy frontend to GitHub Pages > Run workflow**.
 4. The site appears at `https://YOURUSER.github.io/LostnFound/`. Share that link.
 
+## Security notes
+- `SECRET_KEY` is **required** whenever `DATABASE_URL` is not SQLite: the API refuses to start with the built-in key or one shorter than 32 characters. Render generates it for you; on Vercel set it yourself (e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+- `ADMIN_PASSWORD` creates the admin on first start only. After the first sign-in, change the password if you can and remove `ADMIN_PASSWORD` from the environment variables.
+- Sign-in allows 5 wrong passwords per account and address in 15 minutes, then answers `429`. The counter lives in server memory, so it resets on restart.
+- The login token is kept in the browser's `localStorage`, so never add untrusted scripts to the site.
+- If you already deployed an older version, the old `registration_number` column can stay (it is ignored), or remove it with `ALTER TABLE users DROP COLUMN registration_number;`.
+
 ## Free-tier limits (tell your teacher)
 - The API sleeps after ~15 minutes idle; the first request afterwards takes about a minute.
 - Uploaded photos are stored on the API's disk, which the free plan wipes on every redeploy or restart. Fine for a demo; for real use move photos to cloud storage.
