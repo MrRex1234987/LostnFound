@@ -2,7 +2,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, String, Text, UniqueConstraint, func, text
+from sqlalchemy import CheckConstraint, DateTime, LargeBinary, Enum, ForeignKey, Index, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -89,6 +89,18 @@ class ReportImage(Base):
     file_path: Mapped[str] = mapped_column(String(255))
 
     report: Mapped[Report] = relationship(back_populates="images")
+    # The photo itself lives in the database (its own table, so listing reports never loads the
+    # bytes). Rows made before this change have no blob; their file is read from disk instead.
+    blob: Mapped["ReportImageData | None"] = relationship(
+        back_populates="image", cascade="all, delete-orphan", uselist=False)
+
+
+class ReportImageData(Base):
+    __tablename__ = "report_image_data"
+    image_id: Mapped[int] = mapped_column(ForeignKey("report_images.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+
+    image: Mapped[ReportImage] = relationship(back_populates="blob")
 
 
 class Claim(Base):

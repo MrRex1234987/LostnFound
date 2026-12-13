@@ -29,7 +29,7 @@ Replace `YOURUSER` with the GitHub account that owns the repo (`f24bseen1e02013`
 
 ## Free-tier limits (tell your teacher)
 - The API sleeps after ~15 minutes idle; the first request afterwards takes about a minute.
-- Uploaded photos are stored on the API's disk, which the free plan wipes on every redeploy or restart. Fine for a demo; for real use move photos to cloud storage.
+- Uploaded photos are stored in the database, so they survive redeploys and restarts (they count toward the database's size limit; each photo is at most 5 MB).
 - Free Render PostgreSQL databases expire after about 30 days; recreate it (or upgrade) to keep data.
 
 ## Alternative with no card: API on Vercel + database on Neon
@@ -40,4 +40,4 @@ Use this if Render asks for payment (Hugging Face Docker is paid too).
 4. Add environment variables: `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS` (`https://YOURUSER.github.io`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `UPLOAD_DIR` = `/tmp/uploads`.
 5. Deploy. Open `https://YOUR-PROJECT.vercel.app/health`. Use that address as the `API_URL` variable for the frontend (step 2 above).
 
-Limits: Vercel's disk is temporary, so uploaded photos can disappear at any time (the rest of the data lives safely in Neon). Fine for a demo; for real use store photos in cloud storage.
+Photos are stored in the Neon database too, so they are not lost when Vercel restarts. `UPLOAD_DIR` is no longer needed for new photos.

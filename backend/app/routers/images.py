@@ -4,9 +4,9 @@ from fastapi.responses import FileResponse
 
 from ..config import settings
 from ..deps import CurrentUser, DbSession
-from ..models import ReportImage, ReportStatus
+from ..models import ReportImage, ReportImageData, ReportStatus
 from ..schemas import ImageOut, UploadRules
-from ..uploads import ALLOWED_LABELS, delete_file, detect_image_type, image_path, media_type_for, save_image
+from ..uploads import ALLOWED_LABELS, delete_file, detect_image_type, image_path, media_type_for, new_image_name
 from .reports import get_visible_report
 
 router = APIRouter(tags=["images"])
@@ -50,14 +50,12 @@ def upload_image(report_id: int, file: UploadFile, user: CurrentUser, db: DbSess
     if kind is None:
         raise HTTPException(415, "Only " + ", ".join(ALLOWED_LABELS) + " images are allowed")
 
-    name = save_image(data, kind)
-    image = ReportImage(report_id=report.id, file_path=name)
+    image = ReportImage(report_id=report.id, file_path=new_image_name(kind), blob=ReportImageData(data=data))
     db.add(image)
     try:
         db.commit()
     except Exception:
         db.rollback()
-        delete_file(name)  # do not leave an orphan file behind
         raise
     db.refresh(image)
     return image
@@ -69,14 +67,13 @@ def get_image(image_id: int, user: CurrentUser, db: DbSession):
     if image is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
     get_visible_report(db, image.report_id, user)  # same visibility rules as the report itself
-    path = image_path(image.file_path)
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
+    if image.blob is not None:
+        return Response(content=image.blob.data, media_type=media_type_for(image.file_path), headers=headers)
+    path = image_path(image.file_path)  # photo uploaded before photos moved into the database
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
-    return FileResponse(
-        path,
-        media_type=media_type_for(image.file_path),
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"},
-    )
+    return FileResponse(path, media_type=media_type_for(image.file_path), headers=headers)
 
 
 @router.delete("/reports/{report_id}/images/{image_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -86,7 +83,7 @@ def delete_image(report_id: int, image_id: int, user: CurrentUser, db: DbSession
     if image is None or image.report_id != report.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
     name = image.file_path
-    db.delete(image)
+    db.delete(image)  # the stored bytes go with it (cascade)
     db.commit()
-    delete_file(name)
+    delete_file(name)  # only matters for legacy on-disk photos
     return Response(status_code=status.HTTP_204_NO_CONTENT)
