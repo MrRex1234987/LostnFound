@@ -34,6 +34,13 @@ def files_on_disk(folder):
     return sorted(p.name for p in root.iterdir()) if root.exists() else []
 
 
+def stored(session_factory):
+    """(names, number of stored photo blobs) as recorded in the database."""
+    from app.models import ReportImage, ReportImageData
+    with session_factory() as db:
+        return sorted(i.file_path for i in db.query(ReportImage)), db.query(ReportImageData).count()
+
+
 def test_upload_rules_are_public(client):
     r = client.get("/upload-rules").json()
     assert r["max_bytes"] == settings.max_image_bytes and "PNG" in r["allowed_types"]
@@ -64,11 +71,11 @@ def test_images_need_login(client, alice):
     assert client.get(url).status_code == 401
 
 
-def test_rejects_non_image_even_if_named_jpg_and_labelled_png(client, alice, isolated_uploads):
+def test_rejects_non_image_even_if_named_jpg_and_labelled_png(client, alice, session_factory, isolated_uploads):
     rid = create(client, alice)["id"]
     r = upload(client, alice, rid, b"<script>alert(1)</script>", name="cute.jpg", mime="image/png")
     assert r.status_code == 415
-    assert files_on_disk(isolated_uploads) == []  # nothing was stored
+    assert stored(session_factory) == ([], 0) and files_on_disk(isolated_uploads) == []  # nothing was stored
 
 
 def test_rejects_svg_and_empty_files(client, alice):
@@ -77,11 +84,11 @@ def test_rejects_svg_and_empty_files(client, alice):
     assert upload(client, alice, rid, b"").status_code == 400
 
 
-def test_rejects_oversize_before_storing(client, alice, monkeypatch, isolated_uploads):
+def test_rejects_oversize_before_storing(client, alice, monkeypatch, session_factory):
     monkeypatch.setattr(settings, "max_image_bytes", 100)
     rid = create(client, alice)["id"]
     assert upload(client, alice, rid, PNG + b"x" * 200).status_code == 413
-    assert files_on_disk(isolated_uploads) == []
+    assert stored(session_factory) == ([], 0)
     assert upload(client, alice, rid, PNG[:50]).status_code == 201  # under the limit is fine
 
 
@@ -93,12 +100,13 @@ def test_limit_on_images_per_report(client, alice, monkeypatch):
     assert upload(client, alice, rid).status_code == 409
 
 
-def test_client_filename_is_never_used(client, alice, isolated_uploads):
+def test_client_filename_is_never_used(client, alice, session_factory, isolated_uploads):
     rid = create(client, alice)["id"]
     assert upload(client, alice, rid, name="../../evil.png").status_code == 201
-    names = files_on_disk(isolated_uploads)
+    names, blobs = stored(session_factory)
     assert len(names) == 1 and names[0].endswith(".png") and "evil" not in names[0]
-    assert len(names[0]) == 36  # 32 hex characters + ".png"
+    assert len(names[0]) == 36 and blobs == 1  # 32 hex characters + ".png"
+    assert files_on_disk(isolated_uploads) == []  # photos live in the database, not on disk
 
 
 def test_only_owner_can_upload_or_delete(client, alice, bob):
@@ -114,22 +122,22 @@ def test_cannot_change_photos_on_closed_report(client, alice):
     assert upload(client, alice, rid).status_code == 409
 
 
-def test_delete_image_removes_record_and_file(client, alice, isolated_uploads):
+def test_delete_image_removes_record_and_data(client, alice, session_factory):
     rid = create(client, alice)["id"]
     image = upload(client, alice, rid).json()
     assert client.delete(f"/reports/{rid}/images/{image['id']}", headers=alice).status_code == 204
     assert client.get(image["url"], headers=alice).status_code == 404
-    assert files_on_disk(isolated_uploads) == []
+    assert stored(session_factory) == ([], 0)
     assert client.delete(f"/reports/{rid}/images/{image['id']}", headers=alice).status_code == 404
 
 
-def test_deleting_a_report_removes_its_photos(client, alice, isolated_uploads):
+def test_deleting_a_report_removes_its_photos(client, alice, session_factory):
     rid = create(client, alice)["id"]
     upload(client, alice, rid)
     upload(client, alice, rid, JPEG, "b.jpg", "image/jpeg")
-    assert len(files_on_disk(isolated_uploads)) == 2
+    assert stored(session_factory)[1] == 2
     assert client.delete(f"/reports/{rid}", headers=alice).status_code == 204
-    assert files_on_disk(isolated_uploads) == []
+    assert stored(session_factory) == ([], 0)
 
 
 def test_hidden_report_photos_are_hidden_from_other_students(client, alice, bob, admin):
@@ -146,3 +154,26 @@ def test_listing_includes_photos(client, alice):
     upload(client, alice, rid)
     item = client.get("/reports", headers=alice).json()["items"][0]
     assert len(item["images"]) == 1
+
+
+def test_photo_bytes_round_trip_from_the_database(client, alice):
+    rid = create(client, alice)["id"]
+    url = upload(client, alice, rid, JPEG, "b.jpg", "image/jpeg").json()["url"]
+    r = client.get(url, headers=alice)
+    assert r.status_code == 200 and r.content == JPEG and r.headers["content-type"] == "image/jpeg"
+    assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_legacy_photo_on_disk_is_still_served(client, alice, session_factory, isolated_uploads):
+    from app.models import ReportImage
+    rid = create(client, alice)["id"]
+    folder = isolated_uploads / "reports"
+    folder.mkdir(parents=True)
+    (folder / ("a" * 32 + ".png")).write_bytes(PNG)
+    with session_factory() as db:  # a row as created by the old version: no blob, file on disk
+        img = ReportImage(report_id=rid, file_path="a" * 32 + ".png")
+        db.add(img)
+        db.commit()
+        iid = img.id
+    r = client.get(f"/images/{iid}", headers=alice)
+    assert r.status_code == 200 and r.content == PNG

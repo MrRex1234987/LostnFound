@@ -9,6 +9,7 @@ erDiagram
     USERS ||--o{ NOTIFICATIONS : "receives"
     USERS ||--o{ AUDIT_LOGS : "performs"
     REPORTS ||--o{ REPORT_IMAGES : "has"
+    REPORT_IMAGES ||--o| REPORT_IMAGE_DATA : "stores"
     REPORTS ||--o{ REPORT_STATUS_HISTORY : "logs"
     USERS ||--o{ REPORT_STATUS_HISTORY : "changes"
     REPORTS ||--o{ CLAIMS : "receives"
@@ -41,6 +42,8 @@ erDiagram
     REPORT_IMAGES { int id PK
                     int report_id FK
                     string file_path }
+    REPORT_IMAGE_DATA { int image_id PK, FK
+                        bytes data }
     CLAIMS { int id PK
              int report_id FK
              int claimant_id FK
