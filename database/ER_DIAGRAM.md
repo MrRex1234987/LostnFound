@@ -17,7 +17,6 @@ erDiagram
     USERS { int id PK
             string full_name
             string email UK
-            string registration_number UK
             string password_hash
             enum role
             bool is_active
