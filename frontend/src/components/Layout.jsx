@@ -3,6 +3,7 @@ import { useAuth } from '../auth.jsx';
 import { useRouter, Link } from '../router.jsx';
 import { useAsync } from '../hooks.js';
 import { api } from '../api.js';
+import Logo from './Logo.jsx';
 
 function NavItem({ to, children, exact }) {
   const { path } = useRouter();
@@ -21,7 +22,7 @@ export default function Layout({ children }) {
       <a className="lf-skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <header className="lf-navbar navbar navbar-expand-lg">
         <div className="container">
-          <Link to="/" className="navbar-brand">Lost &amp; Found</Link>
+          <Link to="/" className="navbar-brand" aria-label="Lost & Found home"><Logo /></Link>
           <button className="navbar-toggler" type="button" aria-label="Toggle navigation" aria-expanded={open} aria-controls="lf-nav" onClick={() => setOpen(!open)}><span className="navbar-toggler-icon" /></button>
           <nav className={`collapse navbar-collapse ${open ? 'show' : ''}`} id="lf-nav" aria-label="Main" onClick={() => setOpen(false)}>
             <ul className="navbar-nav me-auto">
@@ -49,7 +50,7 @@ export default function Layout({ children }) {
         <div className="container">
           <div className="lf-footer-grid">
             <div className="lf-footer-col">
-              <div className="lf-footer-brand">Lost &amp; Found</div>
+              <div className="lf-footer-brand"><Logo size={24} /></div>
               <p className="lf-footer-about">The campus portal to report and recover lost belongings at Islamia University of Bahawalpur.</p>
             </div>
             <div className="lf-footer-col">
