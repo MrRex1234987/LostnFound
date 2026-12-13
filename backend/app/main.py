@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from . import models  # noqa: F401  (importing registers the tables)
 from .config import settings
@@ -65,6 +66,13 @@ app.include_router(claims.router)
 app.include_router(notifications.router)
 app.include_router(feedback.router)
 app.include_router(dashboard.router)
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    # This deployment is the API only; the browsable portal is the separate frontend.
+    # Send anyone who opens the API root to the interactive docs instead of a bare 404.
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
