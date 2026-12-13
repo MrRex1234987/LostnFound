@@ -95,9 +95,18 @@ def test_successful_login_resets_failure_count(client):
 def test_default_secret_key_is_refused_for_real_databases():
     import pytest
     from app.config import Settings
+
+    # Build Settings in isolation from any local .env. The README tells you to run
+    # `cp .env.example .env` before the tests, and .env.example ships a long placeholder
+    # SECRET_KEY; without _env_file=None that value would override the dev default here and
+    # the guard below would never trip. _env_file=None makes this test check the real
+    # defaults regardless of a developer's .env.
+    def make(**kw):
+        return Settings(_env_file=None, **kw)
+
     with pytest.raises(ValueError):
-        Settings(database_url="postgresql://u:p@host/db")
+        make(database_url="postgresql://u:p@host/db")
     with pytest.raises(ValueError):
-        Settings(database_url="postgresql://u:p@host/db", secret_key="short")
-    assert Settings(database_url="postgresql://u:p@host/db", secret_key="x" * 40).secret_key == "x" * 40
-    assert Settings(database_url="sqlite:///./dev.db").database_url.startswith("sqlite")
+        make(database_url="postgresql://u:p@host/db", secret_key="short")
+    assert make(database_url="postgresql://u:p@host/db", secret_key="x" * 40).secret_key == "x" * 40
+    assert make(database_url="sqlite:///./dev.db").database_url.startswith("sqlite")
