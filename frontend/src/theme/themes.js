@@ -7,6 +7,7 @@ export const THEMES = [
   { id: 'midnight', name: 'Midnight', description: 'Near-black, serif headings, quiet sapphire accent.' },
   { id: 'classic', name: 'Classic', description: 'Visible borders, square corners, dense desktop feel.' },
   { id: 'terminal', name: 'Terminal', description: 'Charcoal and amber, monospace for data and status.' },
+  { id: 'marketplace', name: 'Marketplace', description: 'Bright classifieds look: white cards, deep-teal brand, turquoise highlight, bold prices.' },
 ];
 
 export const DEFAULT_THEME = 'modern-dark';
