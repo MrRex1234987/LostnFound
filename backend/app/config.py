@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     feedback_max_comment: int = 500
 
     # Websites allowed to call this API (comma separated). Add your GitHub Pages address here.
-    cors_origins: str = "http://localhost:3000,http://localhost:5173"
+    # The deployed GitHub Pages frontend is included by default so the hosted site works out of
+    # the box; set CORS_ORIGINS in the environment to override this list entirely.
+    cors_origins: str = "http://localhost:3000,http://localhost:5173,https://mrrex1234987.github.io"
 
     # Optional: create this admin automatically at startup if it does not exist yet
     # (hosting free tiers give no shell to run create_admin.py).
