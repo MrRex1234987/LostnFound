@@ -4,7 +4,7 @@
 BEGIN;
 
 DROP VIEW IF EXISTS v_open_reports, v_pending_claims, v_dashboard_stats;
-DROP TABLE IF EXISTS report_status_history, audit_logs, notifications, feedback, claims, report_images, reports, users CASCADE;
+DROP TABLE IF EXISTS report_status_history, audit_logs, notifications, feedback, claims, report_image_data, report_images, reports, users CASCADE;
 DROP TYPE IF EXISTS role_t, report_type_t, report_status_t, claim_status_t;
 
 CREATE TYPE role_t          AS ENUM ('student', 'staff', 'admin');
@@ -18,7 +18,6 @@ CREATE TABLE users (
     id            SERIAL PRIMARY KEY,
     full_name     VARCHAR(120) NOT NULL,
     email         VARCHAR(255) NOT NULL UNIQUE,
-    registration_number VARCHAR(30) UNIQUE,        -- students only (FR-01, FR-02); NULL for admin/staff
     password_hash VARCHAR(255) NOT NULL,           -- bcrypt hash, never plain text
     role          role_t       NOT NULL DEFAULT 'student',
     is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
@@ -43,7 +42,13 @@ CREATE TABLE reports (
 CREATE TABLE report_images (
     id        SERIAL PRIMARY KEY,
     report_id INTEGER      NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
-    file_path VARCHAR(255) NOT NULL
+    file_path VARCHAR(255) NOT NULL              -- random name; its extension records the image type
+);
+
+-- The photo bytes (kept apart so listing reports never loads them)
+CREATE TABLE report_image_data (
+    image_id INTEGER PRIMARY KEY REFERENCES report_images(id) ON DELETE CASCADE,
+    data     BYTEA NOT NULL
 );
 
 -- Who changed a report's status, when and why (FR-20, FR-21)

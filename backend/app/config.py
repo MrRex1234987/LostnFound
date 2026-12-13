@@ -1,10 +1,13 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+DEV_SECRET_KEY = "dev-only-secret-change-me-in-env-file-0123456789"
 
 
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./lostfound.db"
-    secret_key: str = "dev-only-secret-change-me-in-env-file-0123456789"
+    secret_key: str = DEV_SECRET_KEY
     access_token_expire_minutes: int = 60
 
     # Image policy (SRS TBD-04 is still open, so these are configurable defaults)
@@ -38,6 +41,19 @@ class Settings(BaseSettings):
         # psycopg2 does not need Neon's channel_binding option and some builds reject it.
         v = v.replace("&channel_binding=require", "").replace("channel_binding=require&", "").replace("?channel_binding=require", "")
         return v
+
+    @model_validator(mode="after")
+    def require_real_secret_outside_dev(self):
+        # The built-in key is public (it is in the repository). With it, anyone could forge an
+        # admin token, so refuse to start against a real (non-SQLite) database without a real key.
+        if not self.database_url.startswith("sqlite") and (
+            self.secret_key == DEV_SECRET_KEY or len(self.secret_key) < 32
+        ):
+            raise ValueError(
+                "SECRET_KEY must be set to a random string of at least 32 characters "
+                "when DATABASE_URL is not SQLite."
+            )
+        return self
 
     @property
     def cors_list(self) -> list[str]:
