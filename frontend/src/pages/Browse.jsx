@@ -2,13 +2,8 @@ import { useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useAsync, CATEGORIES } from '../hooks.js';
 import ReportCard from '../components/ReportCard.jsx';
+import CategoryIcon from '../components/CategoryIcon.jsx';
 import { Loading, ErrorBox, Empty, Pagination } from '../components/ui.jsx';
-
-// Icons for the category tiles. Emoji keep this asset-free and theme-independent.
-const CAT_ICON = {
-  All: '🗂️', Electronics: '📱', 'Cards & Wallets': '👛', Bags: '🎒',
-  Keys: '🔑', Books: '📚', Clothing: '👕', Other: '📦',
-};
 
 export default function Browse() {
   const blank = { q: '', type: '', category: '', location: '', date_from: '', date_to: '' };
@@ -60,7 +55,7 @@ export default function Browse() {
                 onClick={() => pickCategory(cat)}
                 aria-pressed={active}
               >
-                <span className="lf-cat-ic" aria-hidden="true">{CAT_ICON[cat] || '📦'}</span>
+                <span className="lf-cat-ic" aria-hidden="true"><CategoryIcon name={cat} /></span>
                 <span className="lf-cat-lbl">{cat}</span>
               </button>
             );
