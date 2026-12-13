@@ -48,7 +48,7 @@ def test_search_and_filter_users(client, alice, bob, admin):
     assert client.get("/admin/users", headers=alice).status_code == 403
     assert client.get("/admin/users", headers=admin).json()["total"] == 3
     assert [u["full_name"] for u in client.get("/admin/users?q=bob", headers=admin).json()["items"]] == ["Bob"]
-    assert client.get("/admin/users?q=R-ALICE", headers=admin).json()["total"] == 1     # registration number
+    assert client.get("/admin/users?q=alice@", headers=admin).json()["total"] == 1      # by email
     assert client.get("/admin/users?role=admin", headers=admin).json()["total"] == 1
     assert client.get("/admin/users?is_active=false", headers=admin).json()["total"] == 0
     assert client.get("/admin/users?q=%25", headers=admin).json()["total"] == 0          # % is plain text

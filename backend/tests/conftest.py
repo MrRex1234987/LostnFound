@@ -44,6 +44,14 @@ def make_admin(session_factory):
 
 
 @pytest.fixture(autouse=True)
+def fresh_login_limiter():
+    from app.ratelimit import login_limiter
+    login_limiter.reset()
+    yield
+    login_limiter.reset()
+
+
+@pytest.fixture(autouse=True)
 def isolated_uploads(tmp_path, monkeypatch):
     """Every test saves photos into its own temporary folder, never into ./uploads."""
     from app.config import settings
