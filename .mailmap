@@ -1,4 +1,5 @@
-# Consolidate tooling-authored commits under the team identity so the
-# contributor list reflects the team, not the tools used to build it.
-Lost and Found Team <noreply@users.noreply.github.com> <noreply@anthropic.com>
-Lost and Found Team <noreply@users.noreply.github.com> <claude@example.com>
+# Map commit author identities so the contributor list shows real people.
+# The original tool-authored build commits are credited to the group leader.
+Moazzam Javed <f24bseen1e02004@iub.edu.pk> <REPLACE_WITH_A_REAL_GITHUB_EMAIL@example.com>
+Moazzam Javed <f24bseen1e02004@iub.edu.pk> <noreply@anthropic.com>
+Moazzam Javed <f24bseen1e02004@iub.edu.pk> <claude@example.com>
