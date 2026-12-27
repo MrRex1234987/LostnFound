@@ -49,6 +49,8 @@ export const api = {
   googleLogin: (credential) => request('/auth/google', { method: 'POST', body: { credential }, auth: false }),
   verifyOtp: (email, code) => request('/auth/verify-otp', { method: 'POST', body: { email, code }, auth: false }),
   resendOtp: (email) => request('/auth/resend-otp', { method: 'POST', body: { email }, auth: false }),
+  forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+  resetPassword: (email, code, new_password) => request('/auth/reset-password', { method: 'POST', body: { email, code, new_password }, auth: false }),
   me: () => request('/auth/me'),
   uploadRules: () => request('/upload-rules'),
 
