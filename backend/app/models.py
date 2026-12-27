@@ -104,6 +104,20 @@ class ReportImageData(Base):
     image: Mapped[ReportImage] = relationship(back_populates="blob")
 
 
+class EmailVerification(Base):
+    """A pending email OTP for a newly registered account. One row per email (upserted on resend).
+    A row with verified=False blocks login until the code is confirmed; accounts created before
+    this feature (or via Google) have no row and are unaffected."""
+    __tablename__ = "email_verifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    code: Mapped[str] = mapped_column(String(12))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    verified: Mapped[bool] = mapped_column(default=False)
+    attempts: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class ReportMessage(Base):
     """A public message board on a report: any signed-in user can message the owner to claim an
     item, the owner can reply, and the owner can then confirm a claim (which removes the report)."""
