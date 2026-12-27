@@ -4,12 +4,15 @@ import { CATEGORIES } from '../hooks.js';
 
 const toLocalInput = (iso) => { const d = iso ? new Date(iso) : new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-/** Shared by New and Edit. `initial` is an existing report (edit) or undefined. */
-export default function ReportForm({ initial, onSubmit, submitLabel, busy, lockType }) {
+/** Shared by New and Edit. `initial` is an existing report (edit) or undefined.
+ *  When `requirePhotos` is set, the user must attach at least one photo; the chosen files are
+ *  passed to onSubmit as a second argument so the caller can upload them after creating the report. */
+export default function ReportForm({ initial, onSubmit, submitLabel, busy, lockType, requirePhotos }) {
   const [f, setF] = useState({
     type: initial?.type || 'lost', title: initial?.title || '', description: initial?.description || '',
     category: initial?.category || CATEGORIES[0], location: initial?.location || '', date_event: toLocalInput(initial?.date_event),
   });
+  const [files, setFiles] = useState([]);
   const [errors, setErrors] = useState({});
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -20,13 +23,14 @@ export default function ReportForm({ initial, onSubmit, submitLabel, busy, lockT
     if (f.location.trim().length < 2) e.location = 'Enter where it was lost or found.';
     if (!f.date_event) e.date_event = 'Choose a date.';
     else if (new Date(f.date_event) > new Date()) e.date_event = 'The date cannot be in the future.';
+    if (requirePhotos && files.length === 0) e.photos = 'Add at least one photo of the item.';
     return e;
   }
   function submit(ev) {
     ev.preventDefault();
     const e = validate(); setErrors(e);
     if (Object.keys(e).length) return;
-    onSubmit({ ...f, title: f.title.trim(), description: f.description.trim(), location: f.location.trim(), date_event: new Date(f.date_event).toISOString() });
+    onSubmit({ ...f, title: f.title.trim(), description: f.description.trim(), location: f.location.trim(), date_event: new Date(f.date_event).toISOString() }, files);
   }
   const bad = (k) => (errors[k] ? 'is-invalid' : '');
   return (
@@ -48,6 +52,12 @@ export default function ReportForm({ initial, onSubmit, submitLabel, busy, lockT
         <div className="col-md-6"><Field label="Date and time" id="date_event" error={errors.date_event}><input id="date_event" type="datetime-local" className={`form-control ${bad('date_event')}`} value={f.date_event} onChange={set('date_event')} aria-invalid={!!errors.date_event} /></Field></div>
       </div>
       <Field label="Location" id="location" error={errors.location}><input id="location" className={`form-control ${bad('location')}`} value={f.location} onChange={set('location')} maxLength={150} aria-invalid={!!errors.location} /></Field>
+      {requirePhotos && (
+        <Field label="Photos (required)" id="photos" error={errors.photos} hint="At least one photo. JPG, PNG or WebP.">
+          <input id="photos" type="file" className={`form-control ${bad('photos')}`} accept="image/jpeg,image/png,image/webp" multiple
+                 onChange={(e) => setFiles([...e.target.files])} aria-invalid={!!errors.photos} />
+          {files.length > 0 && <div className="form-text">{files.length} photo{files.length > 1 ? 's' : ''} selected: {files.map((x) => x.name).join(', ')}</div>}
+        </Field>)}
       {Object.keys(errors).length > 0 && <Alert kind="danger">Please fix the highlighted fields.</Alert>}
       <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
     </form>

@@ -1,5 +1,7 @@
 // All talking to the FastAPI backend happens here (Moazzam's area).
 export const API_URL = (import.meta.env?.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+// Google Sign-In: set VITE_GOOGLE_CLIENT_ID at build time to show the Google button.
+export const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const TOKEN_KEY = 'lf-token';
 
 export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
@@ -44,6 +46,7 @@ export async function request(path, { method = 'GET', body, form, params, auth =
 export const api = {
   register: (b) => request('/auth/register', { method: 'POST', body: b, auth: false }),
   login: (username, password) => request('/auth/login', { method: 'POST', form: new URLSearchParams({ username, password }), auth: false }),
+  googleLogin: (credential) => request('/auth/google', { method: 'POST', body: { credential }, auth: false }),
   me: () => request('/auth/me'),
   uploadRules: () => request('/upload-rules'),
 
@@ -59,6 +62,10 @@ export const api = {
   createClaim: (id, b) => request(`/reports/${id}/claims`, { method: 'POST', body: b }),
   myClaims: (params) => request('/claims/mine', { params }),
   claim: (id) => request(`/claims/${id}`),
+
+  messages: (id) => request(`/reports/${id}/messages`),
+  postMessage: (id, body) => request(`/reports/${id}/messages`, { method: 'POST', body: { body } }),
+  confirmClaim: (id, b) => request(`/reports/${id}/confirm`, { method: 'POST', body: b }),
 
   notifications: (params) => request('/notifications', { params }),
   markRead: (id) => request(`/notifications/${id}/read`, { method: 'PATCH' }),
