@@ -68,6 +68,7 @@ class Report(Base):
     owner: Mapped[User] = relationship(back_populates="reports")
     images: Mapped[list["ReportImage"]] = relationship(back_populates="report", cascade="all, delete-orphan")
     claims: Mapped[list["Claim"]] = relationship(back_populates="report")
+    messages: Mapped[list["ReportMessage"]] = relationship(back_populates="report", cascade="all, delete-orphan")
 
 
 class ReportStatusHistory(Base):
@@ -101,6 +102,20 @@ class ReportImageData(Base):
     data: Mapped[bytes] = mapped_column(LargeBinary)
 
     image: Mapped[ReportImage] = relationship(back_populates="blob")
+
+
+class ReportMessage(Base):
+    """A public message board on a report: any signed-in user can message the owner to claim an
+    item, the owner can reply, and the owner can then confirm a claim (which removes the report)."""
+    __tablename__ = "report_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    report: Mapped[Report] = relationship(back_populates="messages")
+    sender: Mapped[User] = relationship(foreign_keys=[sender_id])
 
 
 class Claim(Base):
