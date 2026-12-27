@@ -36,6 +36,9 @@ export function Register() {
   const { login, loginWithToken } = useAuth(); const { navigate } = useRouter();
   const [f, setF] = useState({ full_name: '', email: '', password: '' });
   const [errs, setErrs] = useState({}); const [top, setTop] = useState(''); const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState('form');   // 'form' -> 'otp'
+  const [code, setCode] = useState(''); const [note, setNote] = useState('');
+  const pendingEmail = f.email.trim().toLowerCase();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); setTop('');
@@ -45,8 +48,23 @@ export function Register() {
     if (f.password.length < 8) v.password = 'Use at least 8 characters.';
     setErrs(v); if (Object.keys(v).length) return;
     setBusy(true);
-    try { await api.register({ ...f, full_name: f.full_name.trim() }); await login(f.email, f.password); navigate('/'); }
+    try {
+      const res = await api.register({ ...f, full_name: f.full_name.trim() });
+      if (res.otp_required) { setStep('otp'); setNote(`We emailed a 6-digit code to ${pendingEmail}.`); }
+      else { await login(f.email, f.password); navigate('/'); }
+    } catch (x) { setTop(x.message); } finally { setBusy(false); }
+  }
+  async function verify(e) {
+    e.preventDefault(); setTop('');
+    if (!/^\d{4,8}$/.test(code.trim())) { setTop('Enter the code from your email.'); return; }
+    setBusy(true);
+    try { const { access_token } = await api.verifyOtp(pendingEmail, code.trim()); await loginWithToken(access_token); navigate('/'); }
     catch (x) { setTop(x.message); } finally { setBusy(false); }
+  }
+  async function resend() {
+    setTop(''); setNote('');
+    try { await api.resendOtp(pendingEmail); setNote('A new code is on its way. Check your inbox (and spam).'); }
+    catch (x) { setTop(x.message); }
   }
   const onGoogle = useCallback(async (credential) => {
     setTop(''); setBusy(true);
@@ -54,6 +72,26 @@ export function Register() {
     catch (x) { setTop(x.message); } finally { setBusy(false); }
   }, [loginWithToken, navigate]);
   const bad = (k) => (errs[k] ? 'is-invalid' : '');
+
+  if (step === 'otp') return (
+    <div className="row justify-content-center"><div className="col-md-7 col-lg-6">
+      <h1 className="lf-page-title">Verify your email</h1>
+      <form className="card card-body" onSubmit={verify} noValidate>
+        <Alert kind="danger">{top}</Alert>
+        {note && <Alert kind="info">{note}</Alert>}
+        <Field label="6-digit code" id="otp" hint="Expires in 10 minutes.">
+          <input id="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className="form-control" value={code}
+                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="123456" />
+        </Field>
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Verifying…' : 'Verify & continue'}</button>
+        <div className="d-flex justify-content-between mt-3 small">
+          <button type="button" className="btn btn-link p-0" onClick={resend}>Resend code</button>
+          <button type="button" className="btn btn-link p-0" onClick={() => { setStep('form'); setCode(''); setTop(''); setNote(''); }}>Change email</button>
+        </div>
+      </form>
+    </div></div>
+  );
+
   return (
     <div className="row justify-content-center"><div className="col-md-7 col-lg-6">
       <h1 className="lf-page-title">Create account</h1>

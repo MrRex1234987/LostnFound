@@ -7,6 +7,7 @@ The function parameters tell FastAPI where each value comes from:
     form: ...Depends() -> form fields
     db: DbSession      -> injected dependency
 """
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -16,9 +17,10 @@ from sqlalchemy.exc import IntegrityError
 
 from ..config import settings
 from ..deps import CurrentUser, DbSession
-from ..models import AuditLog, Role, User
+from ..email_utils import new_otp, send_otp_email, smtp_configured
+from ..models import AuditLog, EmailVerification, Role, User
 from ..ratelimit import login_limiter
-from ..schemas import GoogleLogin, Token, UserCreate, UserOut
+from ..schemas import GoogleLogin, RegisterResult, ResendOtp, Token, UserCreate, UserOut, VerifyOtp
 from ..security import create_access_token, hash_password, verify_password
 
 # A password that can never match a real bcrypt check, used for Google-only accounts.
@@ -27,7 +29,20 @@ GOOGLE_ONLY_PLACEHOLDER = "google-oauth:no-password"
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def _issue_otp(db: DbSession, email: str) -> None:
+    """Create or refresh the pending code for an email and send it. Caller commits."""
+    code = new_otp()
+    expires = datetime.utcnow() + timedelta(minutes=settings.otp_ttl_minutes)
+    row = db.scalar(select(EmailVerification).where(EmailVerification.email == email))
+    if row is None:
+        row = EmailVerification(email=email, code=code, expires_at=expires, verified=False, attempts=0)
+        db.add(row)
+    else:
+        row.code, row.expires_at, row.verified, row.attempts = code, expires, False, 0
+    send_otp_email(email, code)  # raises on failure -> registration reports it
+
+
+@router.post("/register", response_model=RegisterResult, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, db: DbSession):
     email = data.email.lower()
     exists = db.scalar(select(User).where(User.email == email))
@@ -44,13 +59,25 @@ def register(data: UserCreate, db: DbSession):
     db.add(user)
     db.flush()  # sends the INSERT so user.id exists, but is not committed yet
     db.add(AuditLog(actor_id=user.id, action="register", detail=email))
+
+    # When email is configured, require an OTP before this account can sign in.
+    otp_required = smtp_configured()
+    if otp_required:
+        try:
+            _issue_otp(db, email)
+        except Exception:
+            db.rollback()
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                                "We couldn't send the verification email. Please try again shortly.")
     try:
         db.commit()
     except IntegrityError:  # two people registering the same value at the same moment
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
     db.refresh(user)
-    return user  # response_model=UserOut strips everything except the safe fields
+    result = RegisterResult.model_validate(user)
+    result.otp_required = otp_required
+    return result
 
 
 @router.post("/login", response_model=Token)
@@ -74,9 +101,55 @@ def login(request: Request, form: Annotated[OAuth2PasswordRequestForm, Depends()
             headers={"WWW-Authenticate": "Bearer"},
         )
     login_limiter.reset(key)
+    # If a code was sent at registration and not yet confirmed, block until it is.
+    pending = db.scalar(select(EmailVerification).where(EmailVerification.email == email))
+    if pending is not None and not pending.verified:
+        raise HTTPException(status.HTTP_403_FORBIDDEN,
+                            "Please verify your email first. Enter the code we sent you, or request a new one.")
     db.add(AuditLog(actor_id=user.id, action="login", detail=user.email))
     db.commit()
     return Token(access_token=create_access_token(user.id, user.role.value))
+
+
+@router.post("/verify-otp", response_model=Token)
+def verify_otp(data: VerifyOtp, db: DbSession):
+    """Confirm the emailed code. On success the account is verified and the user is logged in."""
+    email = data.email.lower()
+    row = db.scalar(select(EmailVerification).where(EmailVerification.email == email))
+    if row is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No pending verification for this email")
+    if row.verified:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This email is already verified. Please sign in.")
+    if row.attempts >= settings.otp_max_attempts:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Request a new code.")
+    if datetime.utcnow() > row.expires_at:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This code has expired. Request a new one.")
+    if data.code.strip() != row.code:
+        row.attempts += 1
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Incorrect code. Please try again.")
+
+    row.verified = True
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not user.is_active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found")
+    db.add(AuditLog(actor_id=user.id, action="verify_email", detail=email))
+    db.commit()
+    return Token(access_token=create_access_token(user.id, user.role.value))
+
+
+@router.post("/resend-otp", status_code=status.HTTP_204_NO_CONTENT)
+def resend_otp(data: ResendOtp, db: DbSession):
+    """Send a fresh code. Always returns 204 so it never reveals whether the email exists."""
+    email = data.email.lower()
+    row = db.scalar(select(EmailVerification).where(EmailVerification.email == email))
+    if row is not None and not row.verified and smtp_configured():
+        try:
+            _issue_otp(db, email)
+            db.commit()
+        except Exception:
+            db.rollback()
+    return None
 
 
 @router.post("/google", response_model=Token)

@@ -39,6 +39,24 @@ class GoogleLogin(BaseModel):
     credential: str = Field(min_length=10)
 
 
+class RegisterResult(UserOut):
+    """UserOut plus a flag telling the frontend whether an email code must be entered next."""
+    otp_required: bool = False
+
+
+class VerifyOtp(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+    code: str = Field(min_length=4, max_length=12)
+
+
+class ResendOtp(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+
+
 # ---------------------------------------------------------------- reports
 class ReportCreate(BaseModel):
     """FR-11, FR-12: type, item name, category, description, date and location are all required."""

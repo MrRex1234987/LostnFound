@@ -47,6 +47,8 @@ export const api = {
   register: (b) => request('/auth/register', { method: 'POST', body: b, auth: false }),
   login: (username, password) => request('/auth/login', { method: 'POST', form: new URLSearchParams({ username, password }), auth: false }),
   googleLogin: (credential) => request('/auth/google', { method: 'POST', body: { credential }, auth: false }),
+  verifyOtp: (email, code) => request('/auth/verify-otp', { method: 'POST', body: { email, code }, auth: false }),
+  resendOtp: (email) => request('/auth/resend-otp', { method: 'POST', body: { email }, auth: false }),
   me: () => request('/auth/me'),
   uploadRules: () => request('/upload-rules'),
 

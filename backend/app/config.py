@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     # Leave empty to turn the feature off (the endpoint then returns 503). See docs/GOOGLE_AUTH_SETUP.md.
     google_client_id: str = ""
 
+    # Optional: email OTP on registration. Set these to turn it on (see docs/EMAIL_OTP_SETUP.md).
+    # When SMTP is NOT configured, registration works without a code (unchanged behaviour).
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""               # defaults to smtp_user when empty
+    smtp_from_name: str = "Lost & Found"
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+
     @field_validator("database_url")
     @classmethod
     def fix_postgres_url(cls, v: str) -> str:
