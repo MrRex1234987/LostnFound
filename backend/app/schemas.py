@@ -34,6 +34,11 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class GoogleLogin(BaseModel):
+    """The ID token (JWT credential) that Google Identity Services returns in the browser."""
+    credential: str = Field(min_length=10)
+
+
 # ---------------------------------------------------------------- reports
 class ReportCreate(BaseModel):
     """FR-11, FR-12: type, item name, category, description, date and location are all required."""
@@ -175,6 +180,29 @@ class AdminClaimPage(BaseModel):
     page: int
     page_size: int
     pages: int
+
+
+# ---------------------------------------------------------------- messages (contact owner)
+class MessageCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class MessageOut(BaseModel):
+    id: int
+    report_id: int
+    sender_id: int
+    sender_name: str
+    body: str
+    created_at: datetime
+    is_mine: bool = False
+
+
+class ConfirmClaim(BaseModel):
+    """The owner confirms an item was handed over; the report is then removed."""
+    claimant_id: int | None = None  # the person whose claim is being confirmed (optional)
+    note: str = Field(default="", max_length=255)
 
 
 # ---------------------------------------------------------------- notifications

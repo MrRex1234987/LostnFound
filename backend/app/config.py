@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     admin_password: str = ""
     admin_name: str = "Administrator"
 
+    # Optional: Google Sign-In. Set this to your OAuth 2.0 Web Client ID to enable POST /auth/google.
+    # Leave empty to turn the feature off (the endpoint then returns 503). See docs/GOOGLE_AUTH_SETUP.md.
+    google_client_id: str = ""
+
     @field_validator("database_url")
     @classmethod
     def fix_postgres_url(cls, v: str) -> str:
