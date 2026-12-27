@@ -14,11 +14,15 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from ..config import settings
 from ..deps import CurrentUser, DbSession
 from ..models import AuditLog, Role, User
 from ..ratelimit import login_limiter
-from ..schemas import Token, UserCreate, UserOut
+from ..schemas import GoogleLogin, Token, UserCreate, UserOut
 from ..security import create_access_token, hash_password, verify_password
+
+# A password that can never match a real bcrypt check, used for Google-only accounts.
+GOOGLE_ONLY_PLACEHOLDER = "google-oauth:no-password"
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -71,6 +75,43 @@ def login(request: Request, form: Annotated[OAuth2PasswordRequestForm, Depends()
         )
     login_limiter.reset(key)
     db.add(AuditLog(actor_id=user.id, action="login", detail=user.email))
+    db.commit()
+    return Token(access_token=create_access_token(user.id, user.role.value))
+
+
+@router.post("/google", response_model=Token)
+def google_login(data: GoogleLogin, db: DbSession):
+    """Sign in (or register) with a Google account.
+
+    Google already verifies the user's email, so no separate verification mail is needed. The
+    browser sends the ID token from Google Identity Services; we check it was really issued by
+    Google for OUR client id, then find or create the matching account.
+    """
+    if not settings.google_client_id:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Google sign-in is not configured on this server")
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+        info = id_token.verify_oauth2_token(data.credential, google_requests.Request(), settings.google_client_id)
+    except ImportError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Google sign-in is not available on this server")
+    except Exception:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Could not verify your Google sign-in")
+
+    if not info.get("email") or not info.get("email_verified"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Your Google account has no verified email")
+    email = info["email"].lower()
+    name = (info.get("name") or email.split("@")[0]).strip()[:120]
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:  # first Google sign-in creates a student account
+        user = User(full_name=name, email=email, password_hash=GOOGLE_ONLY_PLACEHOLDER, role=Role.student)
+        db.add(user)
+        db.flush()
+        db.add(AuditLog(actor_id=user.id, action="register_google", detail=email))
+    elif not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is disabled")
+    db.add(AuditLog(actor_id=user.id, action="login_google", detail=email))
     db.commit()
     return Token(access_token=create_access_token(user.id, user.role.value))
 

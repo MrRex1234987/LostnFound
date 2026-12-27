@@ -23,7 +23,15 @@ export function AuthProvider({ children }) {
     return me;
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout, isAdmin: user?.role === 'admin' }), [user, loading, login, logout]);
+  // Used by Google Sign-In, which hands us a ready access token.
+  const loginWithToken = useCallback(async (access_token) => {
+    setToken(access_token);
+    const me = await api.me();
+    setUser(me);
+    return me;
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, login, loginWithToken, logout, isAdmin: user?.role === 'admin' }), [user, loading, login, loginWithToken, logout]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 export const useAuth = () => useContext(AuthCtx);

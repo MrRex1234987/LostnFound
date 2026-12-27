@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, uploadImage } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useRouter, Link } from '../router.jsx';
 import { useAsync, fmtDate, fmtDateTime } from '../hooks.js';
@@ -9,23 +9,27 @@ import PhotoUploader from '../components/PhotoUploader.jsx';
 
 export function NewReport() {
   const { navigate } = useRouter();
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [created, setCreated] = useState(null); const [uploading, setUploading] = useState(false);
-  async function create(b) {
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  async function create(b, files) {
     setBusy(true); setErr('');
-    try { setCreated(await api.createReport(b)); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    let created;
+    try {
+      created = await api.createReport(b);
+      try {
+        for (const file of files) await uploadImage(created.id, file); // at least one, enforced by the form
+      } catch (upErr) {
+        // A report must have a photo, so undo it if the photo could not be saved.
+        try { await api.deleteReport(created.id); } catch { /* ignore */ }
+        throw upErr;
+      }
+      navigate(`/reports/${created.id}`);
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
-  if (created) return (
-    <>
-      <h1 className="lf-page-title">Report saved</h1>
-      <Alert kind="success">“{created.title}” is now published. You can add photos below.</Alert>
-      <div className="card card-body mb-3"><PhotoUploader reportId={created.id} onChange={setUploading} /></div>
-      <button className="btn btn-primary" disabled={uploading} onClick={() => navigate(`/reports/${created.id}`)}>{uploading ? 'Uploading…' : 'Done'}</button>
-    </>);
   return (
     <>
       <h1 className="lf-page-title">Report an item</h1>
       <Alert kind="danger">{err}</Alert>
-      <div className="card card-body"><ReportForm onSubmit={create} submitLabel="Publish report" busy={busy} /></div>
+      <div className="card card-body"><ReportForm onSubmit={create} submitLabel="Publish report" busy={busy} requirePhotos /></div>
     </>
   );
 }
@@ -105,6 +109,7 @@ export function ReportDetail({ id }) {
           </div>
         </div>
       </div>
+      {r.status === 'open' && <MessageBoard report={r} onRemoved={() => { setMsg({ kind: 'success', text: 'Claim confirmed and the listing was removed.' }); navigate('/'); }} />}
       {claimOpen && <ClaimForm report={r} onClose={() => setClaimOpen(false)} onDone={() => { setClaimOpen(false); navigate('/claims'); }} />}
       {(r.is_mine || isAdmin) && hist.data?.length > 0 && (
         <section className="mt-4"><h2 className="h5">Status history</h2>
@@ -137,6 +142,60 @@ function ClaimForm({ report, onClose, onDone }) {
         <div className="d-flex gap-2"><button className="btn btn-primary">Review claim</button><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button></div>
       </form>
       {confirm && <ConfirmModal title="Submit this claim?" confirmLabel="Submit claim" busy={busy} onCancel={() => setConfirm(false)} onConfirm={send}>An administrator will review it. You will be notified of the decision.</ConfirmModal>}
+    </section>
+  );
+}
+
+/** Public message board on a report: anyone can message the owner; the owner can confirm a
+ *  claim, which hands the item over and removes the listing. */
+function MessageBoard({ report, onRemoved }) {
+  const { data: msgs, error, loading, reload } = useAsync(() => api.messages(report.id), [report.id]);
+  const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [confirmFor, setConfirmFor] = useState(null); // {claimant_id, name} | 'generic'
+  const isOwner = report.is_mine;
+
+  async function send(e) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setBusy(true); setErr('');
+    try { await api.postMessage(report.id, text.trim()); setText(''); reload(); }
+    catch (x) { setErr(x.message); } finally { setBusy(false); }
+  }
+  async function confirm() {
+    setBusy(true); setErr('');
+    try { await api.confirmClaim(report.id, confirmFor === 'generic' ? {} : { claimant_id: confirmFor.claimant_id }); onRemoved(); }
+    catch (x) { setErr(x.message); setConfirmFor(null); } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="mt-4" aria-labelledby="board-h">
+      <h2 className="h5" id="board-h">Messages</h2>
+      <p className="small text-muted">{isOwner
+        ? 'People interested in this item can message you here. Confirm a claim to hand it over — the listing is then removed.'
+        : 'Message the owner to say this is yours. They can confirm your claim here.'}</p>
+      {err && <Alert kind="danger">{err}</Alert>}
+      {loading && !msgs ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : (
+        <ul className="list-unstyled mb-3">
+          {msgs.length === 0 && <li className="text-muted small">No messages yet.</li>}
+          {msgs.map((m) => (
+            <li key={m.id} className="card card-body mb-2">
+              <div className="d-flex justify-content-between small text-muted"><span>{m.is_mine ? 'You' : m.sender_name}</span><span className="lf-mono">{fmtDateTime(m.created_at)}</span></div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
+              {isOwner && !m.is_mine && <div className="mt-2"><button className="btn btn-sm btn-success" onClick={() => setConfirmFor({ claimant_id: m.sender_id, name: m.sender_name })}>Confirm {m.sender_name}’s claim &amp; remove</button></div>}
+            </li>))}
+        </ul>)}
+      <form onSubmit={send}>
+        <textarea className="form-control mb-2" rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={isOwner ? 'Reply…' : 'Hi, I think this is mine because…'} aria-label="Write a message" />
+        <div className="d-flex gap-2 flex-wrap">
+          <button className="btn btn-primary" disabled={busy || !text.trim()}>Send message</button>
+          {isOwner && <button type="button" className="btn btn-outline-success" onClick={() => setConfirmFor('generic')}>Mark as returned &amp; remove</button>}
+        </div>
+      </form>
+      {confirmFor && <ConfirmModal title="Confirm and remove this item?" danger confirmLabel="Confirm & remove" busy={busy} onCancel={() => setConfirmFor(null)} onConfirm={confirm}>
+        {confirmFor === 'generic'
+          ? 'This marks the item as returned and permanently removes the listing.'
+          : `This confirms ${confirmFor.name}’s claim, marks the item returned, and permanently removes the listing.`}
+      </ConfirmModal>}
     </section>
   );
 }

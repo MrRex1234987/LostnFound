@@ -12,7 +12,7 @@ from .config import settings
 from .database import Base, SessionLocal, engine
 from .models import Role, User
 from .security import hash_password
-from .routers import admin, auth, claims, dashboard, feedback, images, notifications, reports
+from .routers import admin, auth, claims, dashboard, feedback, images, messages, notifications, reports
 
 
 def create_tables() -> None:
@@ -63,6 +63,7 @@ app.include_router(admin.router)
 app.include_router(reports.router)
 app.include_router(images.router)
 app.include_router(claims.router)
+app.include_router(messages.router)
 app.include_router(notifications.router)
 app.include_router(feedback.router)
 app.include_router(dashboard.router)
