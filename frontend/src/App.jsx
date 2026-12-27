@@ -3,14 +3,14 @@ import { useAuth } from './auth.jsx';
 import { useRouter, match } from './router.jsx';
 import Layout from './components/Layout.jsx';
 import { Loading, Alert } from './components/ui.jsx';
-import { Login, Register } from './pages/Auth.jsx';
+import { Login, Register, ForgotPassword } from './pages/Auth.jsx';
 import Browse from './pages/Browse.jsx';
 import { NewReport, EditReport, ReportDetail } from './pages/Reports.jsx';
 import { Dashboard, MyClaims, Notifications, Feedback } from './pages/Student.jsx';
 import Appearance from './pages/Appearance.jsx';
 import { AdminShell, AdminOverview, AdminClaims, AdminReports, AdminUsers, AdminFeedback, AdminActivity } from './pages/Admin.jsx';
 
-const PUBLIC = ['/login', '/register', '/appearance'];
+const PUBLIC = ['/login', '/register', '/forgot', '/appearance'];
 
 export default function App() {
   const { user, loading, isAdmin } = useAuth();
@@ -25,6 +25,7 @@ export default function App() {
   if (path === '/') page = <Browse />;
   else if (path === '/login') page = <Login />;
   else if (path === '/register') page = <Register />;
+  else if (path === '/forgot') page = <ForgotPassword />;
   else if (path === '/appearance') page = <Appearance />;
   else if (path === '/reports/new') page = <NewReport />;
   else if ((m = match('/reports/:id/edit', path))) page = <EditReport id={m.id} />;

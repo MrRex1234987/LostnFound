@@ -57,6 +57,20 @@ class ResendOtp(BaseModel):
     email: EmailStr
 
 
+class ForgotPassword(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+
+
+class ResetPassword(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+    code: str = Field(min_length=4, max_length=12)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 # ---------------------------------------------------------------- reports
 class ReportCreate(BaseModel):
     """FR-11, FR-12: type, item name, category, description, date and location are all required."""

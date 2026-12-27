@@ -17,10 +17,13 @@ from sqlalchemy.exc import IntegrityError
 
 from ..config import settings
 from ..deps import CurrentUser, DbSession
-from ..email_utils import new_otp, send_otp_email, smtp_configured
-from ..models import AuditLog, EmailVerification, Role, User
+from ..email_utils import new_otp, send_otp_email, send_reset_email, smtp_configured
+from ..models import AuditLog, EmailVerification, PasswordReset, Role, User
 from ..ratelimit import login_limiter
-from ..schemas import GoogleLogin, RegisterResult, ResendOtp, Token, UserCreate, UserOut, VerifyOtp
+from ..schemas import (
+    ForgotPassword, GoogleLogin, RegisterResult, ResendOtp, ResetPassword,
+    Token, UserCreate, UserOut, VerifyOtp,
+)
 from ..security import create_access_token, hash_password, verify_password
 
 # A password that can never match a real bcrypt check, used for Google-only accounts.
@@ -187,6 +190,55 @@ def google_login(data: GoogleLogin, db: DbSession):
     db.add(AuditLog(actor_id=user.id, action="login_google", detail=email))
     db.commit()
     return Token(access_token=create_access_token(user.id, user.role.value))
+
+
+@router.post("/forgot-password", status_code=status.HTTP_204_NO_CONTENT)
+def forgot_password(data: ForgotPassword, db: DbSession):
+    """Email a reset code. Always returns 204 so it never reveals whether the email exists."""
+    email = data.email.lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is not None and user.is_active and smtp_configured():
+        code = new_otp()
+        expires = datetime.utcnow() + timedelta(minutes=settings.otp_ttl_minutes)
+        row = db.scalar(select(PasswordReset).where(PasswordReset.email == email))
+        if row is None:
+            row = PasswordReset(email=email, code=code, expires_at=expires, used=False, attempts=0)
+            db.add(row)
+        else:
+            row.code, row.expires_at, row.used, row.attempts = code, expires, False, 0
+        try:
+            send_reset_email(email, code)
+            db.add(AuditLog(actor_id=user.id, action="password_reset_requested", detail=email))
+            db.commit()
+        except Exception:
+            db.rollback()
+    return None
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(data: ResetPassword, db: DbSession):
+    """Confirm the reset code and set a new password."""
+    email = data.email.lower()
+    row = db.scalar(select(PasswordReset).where(PasswordReset.email == email))
+    if row is None or row.used:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No active reset request. Start again.")
+    if row.attempts >= settings.otp_max_attempts:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Request a new code.")
+    if datetime.utcnow() > row.expires_at:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This code has expired. Request a new one.")
+    if data.code.strip() != row.code:
+        row.attempts += 1
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Incorrect code. Please try again.")
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not user.is_active:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found")
+    user.password_hash = hash_password(data.new_password)
+    row.used = True
+    db.add(AuditLog(actor_id=user.id, action="password_reset", detail=email))
+    db.commit()
+    return None
 
 
 @router.get("/me", response_model=UserOut)

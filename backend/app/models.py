@@ -118,6 +118,19 @@ class EmailVerification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class PasswordReset(Base):
+    """A pending password-reset code for an account (one row per email, upserted on resend).
+    Auto-created on startup; accounts never see it unless they use 'Forgot password'."""
+    __tablename__ = "password_resets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    code: Mapped[str] = mapped_column(String(12))
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used: Mapped[bool] = mapped_column(default=False)
+    attempts: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class ReportMessage(Base):
     """A public message board on a report: any signed-in user can message the owner to claim an
     item, the owner can reply, and the owner can then confirm a claim (which removes the report)."""
